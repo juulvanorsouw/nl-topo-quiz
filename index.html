@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Topografie Nederland quiz</title>
+<meta name="claude:search" content="Een topografie-quiz van Nederland: klik op de kaart de gemeente, stad of het dorp aan dat gevraagd wordt. Kies tussen alle gemeenten, plaatsen met meer dan 10.000 inwoners of alle plaatsen, voor heel Nederland of één provincie. Groene, gele en rode vlakken tonen hoe goed je het deed; er is ook een oefenstand om namen te verkennen. Lijkt op een klassieke topo-overhoring of kaartquiz.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap">
+<style>
+:root{color-scheme:light dark;
+--sea:light-dark(#8fcde3,#0d2433);--land:light-dark(#fbfaf6,#263843);--off:light-dark(#dfe3e0,#1b2a33);
+--line:light-dark(#5b6f78,#7d97a3);--ink:light-dark(#10232c,#eef4f6);--bar:light-dark(#ffffff,#13232d);
+--muted:light-dark(#4d626b,#a9bcc4);--acc:#ff6a13;--ok0:#2fb34f;--ok1:#f0c419;--ok2:#ff9326;--bad:#e5341f;--dot:light-dark(#10232c,#f4f8f9)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--sea);color:var(--ink);font:16px/1.45 Figtree,system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden}
+header{background:var(--bar);padding:10px max(16px,env(safe-area-inset-left,0px));display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;box-shadow:0 1px 0 #0002;z-index:2}
+h1{font-size:22px;line-height:1.05;margin:0 8px 0 0;font-weight:800;white-space:nowrap}
+h1 span{color:var(--acc)}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+select,button{font:inherit;font-size:16px;min-height:44px;border-radius:10px;border:1.5px solid var(--line);background:var(--bar);color:var(--ink);padding:0 12px;cursor:pointer}
+button.pri{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.seg{display:flex;border:1.5px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{border:0;border-radius:0;min-height:41px}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bar)}
+#ask{background:var(--bar);display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px;padding:8px max(16px,env(safe-area-inset-left,0px));border-top:1px solid #0001;z-index:2}
+#q{font-size:clamp(24px,4vw,40px);font-weight:800;line-height:1.05}
+#q small{display:block;font-size:14px;font-weight:600;color:var(--muted)}
+#stat{margin-left:auto;text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
+#stat small{display:block;color:var(--muted);font-weight:400;font-size:14px}
+#msg{font-weight:600;min-height:1.4em}
+#msg.bad{color:var(--bad)}#msg.ok{color:var(--ok0)}
+main{flex:1;position:relative}
+svg{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab;user-select:none}
+svg.drag{cursor:grabbing}
+path,circle{vector-effect:non-scaling-stroke}
+#pv path{fill:none;stroke:var(--ink);stroke-width:2.2;pointer-events:none}
+#gem path{fill:var(--land);stroke:var(--line);stroke-width:.8}
+#gem path.off{fill:var(--off)}
+.gm #gem path:not(.off):hover{fill:light-dark(#ffe2cf,#4a3a30)}
+.pm #gem path{stroke-width:.5}
+#gem path.ok0,#pl circle.ok0{fill:var(--ok0)}#gem path.ok1,#pl circle.ok1{fill:var(--ok1)}
+#gem path.ok2,#pl circle.ok2{fill:var(--ok2)}#gem path.bad,#pl circle.bad{fill:var(--bad)}
+#gem path.flash{fill:light-dark(#ffb3a8,#7a2b22)}
+.rev{stroke:var(--acc)!important;stroke-width:4!important;animation:pulse 1s ease-in-out 3}
+@keyframes pulse{50%{stroke-width:9}}
+#pl circle{fill:var(--dot);stroke:var(--land);stroke-width:1.2}
+#pl circle.hov{stroke:var(--acc);stroke-width:3}
+#tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--bar);padding:4px 9px;border-radius:7px;font-size:14px;font-weight:600;white-space:nowrap;transform:translate(-50%,-140%);display:none;z-index:3}
+#zoom{position:absolute;right:max(12px,env(safe-area-inset-right,0px));bottom:max(12px,env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:6px;z-index:3}
+#zoom button{width:44px;padding:0;font-size:22px;font-weight:600}
+#legend{position:absolute;left:max(12px,env(safe-area-inset-left,0px));bottom:max(12px,env(safe-area-inset-bottom,0px));background:var(--bar);border-radius:10px;padding:6px 10px;font-size:13px;display:flex;flex-wrap:wrap;gap:4px 12px;max-width:calc(100% - 90px);z-index:3}
+#legend i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:4px;vertical-align:-1px}
+#legend a{color:var(--muted)}
+#load,#end{position:absolute;inset:0;display:grid;place-items:center;z-index:4;padding:16px}
+#load{font-size:18px;font-weight:600}
+#end{background:#0007}
+#end>div{background:var(--bar);border-radius:16px;padding:24px;max-width:460px;width:100%;max-height:100%;overflow:auto}
+#end h2{font-size:36px;line-height:1.05;margin:0 0 4px}
+#end ul{columns:2;padding-left:18px;margin:12px 0;font-size:15px}
+#end .row{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){.rev{animation:none}}
+@media(max-width:600px){h1{font-size:19px}#legend{display:none}header{gap:6px}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Topo<span>NL</span></h1>
+  <div class="ctl">
+    <select id="mode" aria-label="Wat wil je oefenen">
+      <option value="gem">Gemeenten</option>
+      <option value="big">Plaatsen 10.000+</option>
+      <option value="all">Alle plaatsen</option>
+    </select>
+    <select id="prov" aria-label="Provincie"><option value="-1">Heel Nederland</option></select>
+    <div class="seg" role="group" aria-label="Stand">
+      <button id="bQuiz" aria-pressed="true">Quiz</button>
+      <button id="bStudy" aria-pressed="false">Oefenen</button>
+    </div>
+    <button id="restart">Opnieuw</button>
+  </div>
+</header>
+<div id="ask">
+  <div id="q">Kaart laden…</div>
+  <div id="msg" aria-live="polite"></div>
+  <div id="stat"></div>
+  <button id="skip">Weet ik niet</button>
+</div>
+<main>
+  <svg id="map" aria-label="Kaart van Nederland"><g id="gem"></g><g id="pv"></g><g id="pl"></g></svg>
+  <div id="tip"></div>
+  <div id="legend">
+    <span><i style="background:var(--ok0)"></i>1e poging</span>
+    <span><i style="background:var(--ok1)"></i>2e</span>
+    <span><i style="background:var(--ok2)"></i>3e</span>
+    <span><i style="background:var(--bad)"></i>fout</span>
+    <span>Bron: CBS/PDOK 2025, © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a></span>
+  </div>
+  <div id="zoom"><button id="zin" aria-label="Inzoomen">+</button><button id="zout" aria-label="Uitzoomen">−</button><button id="zfit" aria-label="Passend maken" style="font-size:15px">⤢</button></div>
+  <div id="load">Kaart laden…</div>
+  <div id="end" hidden><div>
+    <h2 id="eScore"></h2>
+    <p id="eText"></p>
+    <div id="eMiss"></div>
+    <div class="row"><button class="pri" id="eRetry">Fouten opnieuw</button><button id="eNew">Nieuw spel</button></div>
+  </div></div>
+</main>
+<script>
+{
+const $ = id => document.getElementById(id);
+const svg = $('map'), gG = $('gem'), gP = $('pv'), gL = $('pl'), tip = $('tip');
+const NS = 'http://www.w3.org/2000/svg';
+let D, gemEls = [], plEls = [], provBox = [];
+let S = {mode: 'gem', prov: -1, study: false, queue: [], cur: null, att: 0, res: {}, pts: 0, total: 0};
+let vb = {x: 0, y: 0, w: 2500, h: 2900}, scale = 1;
+
+try { const s = JSON.parse(localStorage.getItem('topoNL') || '{}'); if (s.mode) S.mode = s.mode; if (s.prov != null) S.prov = s.prov; } catch (e) {}
+const best = () => { try { return JSON.parse(localStorage.getItem('topoNL-best') || '{}'); } catch (e) { return {}; } };
+
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const isPl = () => S.mode !== 'gem';
+const plProv = p => D.gem[p[4]].p;
+const inScope = () => {
+  if (S.mode === 'gem') return D.gem.map((g, i) => i).filter(i => S.prov < 0 || D.gem[i].p == S.prov);
+  return D.pl.map((p, i) => i).filter(i => (S.mode === 'all' || D.pl[i][3] >= 10000) && (S.prov < 0 || plProv(D.pl[i]) == S.prov));
+};
+const nameOf = i => isPl() ? D.pl[i][0] : D.gem[i].n;
+const subOf = i => isPl() ? 'gemeente ' + D.gem[D.pl[i][4]].n : (S.prov < 0 ? D.prov[D.gem[i].p].n : '');
+
+/* ---------- view ---------- */
+function setVB() {
+  const cw = svg.clientWidth || 1, ch = svg.clientHeight || 1;
+  vb.h = vb.w * ch / cw; scale = cw / vb.w;
+  svg.setAttribute('viewBox', `${vb.x} ${vb.y} ${vb.w} ${vb.h}`);
+  const r = Math.max(2.2, Math.min(7, 2.2 * Math.sqrt(scale * 3))) / scale;
+  for (const c of plEls) if (c) c.setAttribute('r', r);
+}
+function fit(b) {
+  const cw = svg.clientWidth || 1, ch = svg.clientHeight || 1;
+  const w = Math.max(b.width, b.height * cw / ch) * 1.08;
+  vb.w = w; vb.x = b.x + b.width / 2 - w / 2; vb.y = b.y + b.height / 2 - (w * ch / cw) / 2;
+  setVB();
+}
+function fitScope() { fit(S.prov < 0 ? gG.getBBox() : provBox[S.prov]); }
+function zoomAt(f, px, py) {
+  const ux = vb.x + px / scale, uy = vb.y + py / scale;
+  vb.w = Math.min(4000, Math.max(30, vb.w / f));
+  const ns = (svg.clientWidth || 1) / vb.w;
+  vb.x = ux - px / ns; vb.y = uy - py / ns; setVB();
+}
+new ResizeObserver(() => { const cx = vb.x + vb.w / 2, cy = vb.y + vb.h / 2; setVB(); vb.x = cx - vb.w / 2; vb.y = cy - vb.h / 2; setVB(); }).observe(svg);
+
+const ptrs = new Map(); let down = null, moved = false, pinch = 0;
+svg.addEventListener('pointerdown', e => {
+  svg.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, [e.offsetX, e.offsetY]);
+  if (ptrs.size === 1) { down = [e.offsetX, e.offsetY]; moved = false; }
+  if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; pinch = Math.hypot(a[0] - b[0], a[1] - b[1]); moved = true; }
+});
+svg.addEventListener('pointermove', e => {
+  if (!ptrs.has(e.pointerId)) { hover(e); return; }
+  const prev = ptrs.get(e.pointerId); ptrs.set(e.pointerId, [e.offsetX, e.offsetY]);
+  if (ptrs.size === 2) {
+    const [a, b] = [...ptrs.values()]; const d = Math.hypot(a[0] - b[0], a[1] - b[1]);
+    if (pinch) zoomAt(d / pinch, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2); pinch = d; return;
+  }
+  if (Math.hypot(e.offsetX - down[0], e.offsetY - down[1]) > 6) { moved = true; svg.classList.add('drag'); }
+  if (moved) { vb.x -= (e.offsetX - prev[0]) / scale; vb.y -= (e.offsetY - prev[1]) / scale; setVB(); }
+});
+const up = e => {
+  if (!ptrs.has(e.pointerId)) return;
+  ptrs.delete(e.pointerId); svg.classList.remove('drag');
+  if (ptrs.size === 0 && !moved && e.type === 'pointerup') click(e);
+  if (ptrs.size < 2) pinch = 0;
+};
+svg.addEventListener('pointerup', up); svg.addEventListener('pointercancel', up);
+svg.addEventListener('pointerleave', () => { tip.style.display = 'none'; setHov(null); });
+svg.addEventListener('wheel', e => { e.preventDefault(); zoomAt(Math.exp(-e.deltaY * 0.0015), e.offsetX, e.offsetY); }, {passive: false});
+$('zin').onclick = () => zoomAt(1.6, svg.clientWidth / 2, svg.clientHeight / 2);
+$('zout').onclick = () => zoomAt(1 / 1.6, svg.clientWidth / 2, svg.clientHeight / 2);
+$('zfit').onclick = fitScope;
+
+/* ---------- hit testing ---------- */
+let scopeSet = new Set();
+function nearestPl(px, py) {
+  const ux = vb.x + px / scale, uy = vb.y + py / scale, lim = 16 / scale;
+  let bi = -1, bd = lim * lim;
+  for (const i of scopeSet) { const p = D.pl[i], d = (p[1] - ux) ** 2 + (p[2] - uy) ** 2; if (d < bd) { bd = d; bi = i; } }
+  return bi;
+}
+function hitAt(e) {
+  if (isPl()) { const i = nearestPl(e.offsetX, e.offsetY); return i < 0 ? null : i; }
+  const t = document.elementFromPoint(e.clientX, e.clientY);
+  const i = t && t.dataset && t.dataset.i != null ? +t.dataset.i : null;
+  return i != null && scopeSet.has(i) ? i : null;
+}
+let hovEl = null;
+function setHov(el) { if (hovEl) hovEl.classList.remove('hov'); hovEl = el; if (el) el.classList.add('hov'); }
+function hover(e) {
+  if (e.pointerType === 'touch') return;
+  const i = hitAt(e);
+  if (isPl()) setHov(i == null ? null : plEls[i]);
+  const show = i != null && (S.study || S.res[i] != null);
+  tip.style.display = show ? 'block' : 'none';
+  if (show) { tip.textContent = nameOf(i); tip.style.left = e.offsetX + 'px'; tip.style.top = e.offsetY + 'px'; }
+}
+
+/* ---------- game ---------- */
+function msg(t, c) { const m = $('msg'); m.textContent = t; m.className = c || ''; }
+function el(i) { return isPl() ? plEls[i] : gemEls[i]; }
+function paint(i) {
+  const r = S.res[i], e = el(i); if (!e) return;
+  e.classList.remove('ok0', 'ok1', 'ok2', 'bad');
+  if (r != null) e.classList.add(r < 3 ? 'ok' + r : 'bad');
+}
+function render() {
+  // draw scope
+  scopeSet = new Set(inScope());
+  svg.classList.toggle('gm', !isPl()); svg.classList.toggle('pm', isPl());
+  gemEls.forEach((p, i) => {
+    p.classList.remove('ok0', 'ok1', 'ok2', 'bad', 'rev', 'flash');
+    p.classList.toggle('off', isPl() ? (S.prov >= 0 && D.gem[i].p != S.prov) : !scopeSet.has(i));
+  });
+  gL.textContent = ''; plEls = [];
+  if (isPl()) {
+    const frag = document.createDocumentFragment();
+    for (const i of scopeSet) { const p = D.pl[i], c = document.createElementNS(NS, 'circle'); c.setAttribute('cx', p[1]); c.setAttribute('cy', p[2]); plEls[i] = c; frag.appendChild(c); }
+    gL.appendChild(frag);
+  }
+  for (const i in S.res) paint(+i);
+  setVB(); stat(); ask();
+}
+function stat() {
+  const done = Object.keys(S.res).length, b = best()[key()];
+  $('stat').innerHTML = S.study ? `${scopeSet.size} ${isPl() ? 'plaatsen' : 'gemeenten'}<small>oefenstand</small>`
+    : `${S.pts} pts · ${done}/${S.total}<small>${b != null ? 'beste ' + b + '%' : '3 · 2 · 1 punt per poging'}</small>`;
+}
+const key = () => S.mode + ':' + S.prov;
+function ask() {
+  const q = $('q');
+  $('skip').hidden = S.study || S.cur == null;
+  if (S.study) { q.innerHTML = 'Oefenen<small>Wijs of tik op de kaart om namen te zien</small>'; return; }
+  if (S.cur == null) { q.textContent = 'Klaar!'; return; }
+  q.textContent = 'Klik op: ' + nameOf(S.cur);
+  const s = document.createElement('small'); s.textContent = isPl() ? 'plaats' : 'gemeente'; q.prepend(s);
+}
+function next() {
+  S.cur = S.queue.length ? S.queue.shift() : null; S.att = 0; ask(); stat(); snap();
+  if (S.cur == null && !S.study) finish();
+}
+function newGame(items) {
+  S.res = {}; S.pts = 0; S.queue = shuffle(items || inScope()); S.total = S.queue.length; S.cur = null;
+  $('end').hidden = true; msg(''); render(); next();
+}
+function answer(i) {
+  if (i === S.cur) {
+    S.res[i] = S.att; S.pts += 3 - S.att; paint(i);
+    msg(['Goed!', 'Goed, 2e poging', 'Goed, 3e poging'][S.att], 'ok'); next();
+  } else {
+    S.att++;
+    msg('Nee, dat is ' + nameOf(i) + (isPl() ? '' : ''), 'bad');
+    const e = el(i); if (e && !isPl()) { e.classList.add('flash'); setTimeout(() => e.classList.remove('flash'), 600); }
+    if (S.att >= 3) giveUp();
+  }
+}
+function giveUp() {
+  const i = S.cur; if (i == null) return;
+  S.res[i] = 3; paint(i);
+  const e = el(i); e.classList.add('rev'); setTimeout(() => e.classList.remove('rev'), 3200);
+  if (isPl()) e.parentNode.appendChild(e);
+  msg(nameOf(i) + ' ligt hier' + (subOf(i) ? ' (' + subOf(i) + ')' : ''), 'bad'); next();
+}
+function click(e) {
+  const i = hitAt(e);
+  if (S.study) { if (i != null) { tip.textContent = nameOf(i); tip.style.display = 'block'; tip.style.left = e.offsetX + 'px'; tip.style.top = e.offsetY + 'px'; msg(nameOf(i) + (subOf(i) ? ' · ' + subOf(i) : '')); } return; }
+  if (S.cur == null || i == null) return;
+  if (S.res[i] != null && i !== S.cur) { msg(nameOf(i) + ' heb je al gehad', 'bad'); return; }
+  answer(i);
+}
+function finish() {
+  const pct = S.total ? Math.round(S.pts / (S.total * 3) * 100) : 0;
+  const b = best(); if (!(b[key()] >= pct)) { b[key()] = pct; try { localStorage.setItem('topoNL-best', JSON.stringify(b)); } catch (e) {} }
+  const miss = Object.keys(S.res).filter(i => S.res[i] > 0).map(Number);
+  $('eScore').textContent = pct + '%';
+  $('eText').textContent = `${S.pts} van ${S.total * 3} punten. ${miss.length ? miss.length + ' niet in één keer goed:' : 'Alles in één keer goed!'}`;
+  const ul = document.createElement('ul');
+  miss.sort((a, b) => nameOf(a).localeCompare(nameOf(b), 'nl')).forEach(i => { const li = document.createElement('li'); li.textContent = nameOf(i); ul.appendChild(li); });
+  $('eMiss').replaceChildren(miss.length ? ul : '');
+  $('eRetry').hidden = !miss.length; $('eRetry').onclick = () => newGame(miss);
+  $('end').hidden = false; stat();
+}
+$('eNew').onclick = () => newGame();
+$('skip').onclick = giveUp;
+$('restart').onclick = () => newGame();
+function setStudy(v) { S.study = v; $('bQuiz').setAttribute('aria-pressed', !v); $('bStudy').setAttribute('aria-pressed', v); msg(''); if (!v && S.cur == null) newGame(); else { ask(); stat(); } snap(); }
+$('bQuiz').onclick = () => setStudy(false);
+$('bStudy').onclick = () => setStudy(true);
+function change() {
+  S.mode = $('mode').value; S.prov = +$('prov').value;
+  try { localStorage.setItem('topoNL', JSON.stringify({mode: S.mode, prov: S.prov})); } catch (e) {}
+  newGame(); fitScope();
+}
+$('mode').onchange = change; $('prov').onchange = change;
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('end').hidden) $('end').hidden = true; });
+
+function snap() { window.claude?.hot?.snapshot?.(() => ({mode: S.mode, prov: S.prov, study: S.study, queue: S.queue, cur: S.cur, res: S.res, pts: S.pts, total: S.total})); }
+
+/* ---------- load ---------- */
+async function load() {
+  const r = await fetch('data.json'); const rd = r.body.getReader(); const parts = []; let n = 0;
+  for (;;) { const {done, value} = await rd.read(); if (done) break; parts.push(value); n += value.length; $('load').textContent = `Kaart laden… ${Math.round(n / 1024)} kB`; }
+  return JSON.parse(new TextDecoder().decode(await new Blob(parts).arrayBuffer()));
+}
+function start(saved) {
+  load().then(d => {
+    D = d;
+    D.prov.forEach((p, i) => { const o = document.createElement('option'); o.value = i; o.textContent = p.n; $('prov').appendChild(o); });
+    const gf = document.createDocumentFragment();
+    gemEls = D.gem.map((g, i) => { const p = document.createElementNS(NS, 'path'); p.setAttribute('d', g.d); p.dataset.i = i; gf.appendChild(p); return p; });
+    gG.appendChild(gf);
+    provBox = D.prov.map(p => { const e = document.createElementNS(NS, 'path'); e.setAttribute('d', p.d); gP.appendChild(e); return e.getBBox(); });
+    if (saved && saved.mode) Object.assign(S, saved);
+    $('mode').value = S.mode; $('prov').value = S.prov;
+    $('bQuiz').setAttribute('aria-pressed', !S.study); $('bStudy').setAttribute('aria-pressed', !!S.study);
+    $('load').hidden = true;
+    if (saved && saved.mode) { render(); ask(); fitScope(); if (S.cur == null && !S.study) finish(); }
+    else { newGame(); fitScope(); }
+  }).catch(err => { $('load').textContent = 'Kon de kaart niet laden: ' + err.message; });
+}
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+}
+</script>
+</body>
+</html>
