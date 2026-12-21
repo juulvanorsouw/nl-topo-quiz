@@ -4,20 +4,21 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Topografie Nederland quiz</title>
-<meta name="claude:search" content="Een topografie-quiz van Nederland: klik op de kaart de gemeente, stad of het dorp aan dat gevraagd wordt. Kies tussen alle gemeenten, plaatsen met meer dan 10.000 inwoners of alle plaatsen, voor heel Nederland of één provincie. Groene, gele en rode vlakken tonen hoe goed je het deed; er is ook een oefenstand om namen te verkennen. Lijkt op een klassieke topo-overhoring of kaartquiz.">
+<meta name="claude:search" content="Een topografie-quiz van Nederland: klik op de kaart de gemeente, stad of het dorp aan dat gevraagd wordt. Kies tussen alle gemeenten, plaatsen met meer dan 10.000 inwoners of alle plaatsen, voor heel Nederland of één provincie. Groene, gele en rode vlakken tonen hoe goed je het deed, in een lichte of donkere schoolatlas-stijl; er is ook een oefenstand om namen te verkennen. Lijkt op een klassieke topo-overhoring of kaartquiz.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&display=swap">
 <style>
-:root{color-scheme:light;
---sea:#cfe5f1;--land:#f4efd9;--off:#e3e1d3;--line:#9c957c;--pl:#7b3f8f;--ink:#2a2a24;--bar:#fffdf5;--edge:#c9c3ab;
---muted:#6a6657;--acc:#1f6b4a;--ok0:#9ccb8b;--ok1:#f1d77a;--ok2:#f0b072;--bad:#e59a8c;
---d0:#3f9a4c;--d1:#d9aa12;--d2:#e58625;--d3:#cf4a35;--dot:#2a2a24;--serif:"Source Serif 4",Georgia,serif}
+:root{color-scheme:light dark;
+--sea:light-dark(#cfe5f1,#11262f);--land:light-dark(#f4efd9,#33362c);--off:light-dark(#e3e1d3,#25271f);--line:light-dark(#9c957c,#77745f);--pl:light-dark(#7b3f8f,#c592dc);--ink:light-dark(#2a2a24,#efeadb);--bar:light-dark(#fffdf5,#1b1d19);--edge:light-dark(#c9c3ab,#43463b);
+--muted:light-dark(#6a6657,#aba796);--acc:light-dark(#1f6b4a,#2f8a60);--ok0:light-dark(#9ccb8b,#3d7a44);--ok1:light-dark(#f1d77a,#a3851d);--ok2:light-dark(#f0b072,#ad6427);--bad:light-dark(#e59a8c,#a04436);
+--d0:#3f9a4c;--d1:#d9aa12;--d2:#e58625;--d3:#cf4a35;--dot:light-dark(#2a2a24,#efeadb);--hov:light-dark(#e4ddbd,#484b3d);--fl:light-dark(#efb3a8,#7a382e);--warn:light-dark(#b23a26,#ff9580);--okt:light-dark(#1f6b4a,#7fd0a4);--serif:"Source Serif 4",Georgia,serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%;margin:0}
 body{background:var(--sea);color:var(--ink);font:16px/1.45 Figtree,system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden}
 header{background:var(--bar);padding:10px max(16px,env(safe-area-inset-left,0px));display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;border-bottom:1px solid var(--edge);z-index:2}
 h1{font:700 24px/1.05 var(--serif);margin:0 8px 0 0;white-space:nowrap}
-h1 span{color:var(--acc)}
+h1 span{color:var(--okt)}
 .ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 select,button{font:inherit;font-size:16px;min-height:44px;border-radius:5px;border:1px solid var(--edge);background:var(--bar);color:var(--ink);padding:0 12px;cursor:pointer}
 button.pri{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
@@ -31,7 +32,7 @@ button.pri{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:
 #stat{margin-left:auto;text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
 #stat small{display:block;color:var(--muted);font-weight:400;font-size:14px}
 #msg{font-weight:600;min-height:1.45em;flex-basis:100%;order:5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#msg.bad{color:#b23a26}#msg.ok{color:var(--acc)}
+#msg.bad{color:var(--warn)}#msg.ok{color:var(--okt)}
 main{flex:1;position:relative}
 svg{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab;user-select:none}
 svg.drag{cursor:grabbing}
@@ -39,11 +40,11 @@ path,circle{vector-effect:non-scaling-stroke}
 #pv path{fill:none;stroke:var(--pl);stroke-linejoin:round;stroke-width:2.4;pointer-events:none}
 #gem path{fill:var(--land);stroke:var(--line);stroke-width:.8}
 #gem path.off{fill:var(--off)}
-.gm #gem path:not(.off):hover{fill:#e4ddbd}
+.gm #gem path:not(.off):hover{fill:var(--hov)}
 .pm #gem path{stroke-width:.5}
 #gem path.ok0{fill:var(--ok0)}#gem path.ok1{fill:var(--ok1)}#gem path.ok2{fill:var(--ok2)}#gem path.bad{fill:var(--bad)}
 #pl circle.ok0{fill:var(--d0)}#pl circle.ok1{fill:var(--d1)}#pl circle.ok2{fill:var(--d2)}#pl circle.bad{fill:var(--d3)}
-#gem path.flash{fill:#efb3a8}
+#gem path.flash{fill:var(--fl)}
 .rev{stroke:#cf4a35!important;stroke-width:4!important;animation:pulse 1s ease-in-out 3}
 @keyframes pulse{50%{stroke-width:9}}
 #pl circle{fill:var(--dot);stroke:var(--land);stroke-width:1.2}
@@ -81,6 +82,7 @@ path,circle{vector-effect:non-scaling-stroke}
       <button id="bStudy" aria-pressed="false">Oefenen</button>
     </div>
     <button id="restart">Opnieuw</button>
+    <button id="theme" aria-label="Wissel tussen lichte en donkere modus">Donker</button>
   </div>
 </header>
 <div id="ask">
@@ -308,6 +310,16 @@ $('mode').onchange = change; $('prov').onchange = change;
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('end').hidden) $('end').hidden = true; });
 
 function snap() { window.claude?.hot?.snapshot?.(() => ({mode: S.mode, prov: S.prov, study: S.study, queue: S.queue, cur: S.cur, res: S.res, pts: S.pts, total: S.total})); }
+
+/* ---------- theme ---------- */
+const root = document.documentElement, mq = matchMedia('(prefers-color-scheme: dark)');
+const isDark = () => root.dataset.theme ? root.dataset.theme === 'dark' : mq.matches;
+const themeLabel = () => { $('theme').textContent = isDark() ? 'Licht' : 'Donker'; };
+try { const t = localStorage.getItem('topoNL-theme'); if (t === 'dark' || t === 'light') root.dataset.theme = t; } catch (e) {}
+$('theme').onclick = () => { const t = isDark() ? 'light' : 'dark'; root.dataset.theme = t; try { localStorage.setItem('topoNL-theme', t); } catch (e) {} themeLabel(); };
+mq.addEventListener('change', themeLabel);
+new MutationObserver(themeLabel).observe(root, {attributes: true, attributeFilter: ['data-theme']});
+themeLabel();
 
 /* ---------- load ---------- */
 async function load() {
